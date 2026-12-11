@@ -798,7 +798,15 @@
             <label for="azureTtsKeyInput">Microsoft Azure TTS Key &amp; Region (optional)</label>
             <div class="flex-row">
               <input type="password" id="azureTtsKeyInput" placeholder="Azure Key" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" style="flex: 1;" />
-              <input type="text" id="azureRegionInput" placeholder="westeurope" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width: 120px;" />
+              <input type="text" id="azureRegionInput" list="azureRegionsList" value="germanywestcentral" placeholder="germanywestcentral" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" style="width: 170px;" />
+              <datalist id="azureRegionsList">
+                <option value="germanywestcentral">germanywestcentral</option>
+                <option value="westeurope">westeurope</option>
+                <option value="switzerlandnorth">switzerlandnorth</option>
+                <option value="northeurope">northeurope</option>
+                <option value="francecentral">francecentral</option>
+                <option value="eastus">eastus</option>
+              </datalist>
             </div>
           </div>
         </div>
@@ -1680,7 +1688,8 @@
           geminiKey: "",
           gcTtsKey: "",
           azureTtsKey: "",
-          azureRegion: "westeurope",
+          azureRegion: "germanywestcentral",
+          azureRegionMigrated: true,
           model: "auto",
           audioProvider: "browser",
           voiceURI: "",
@@ -1818,10 +1827,15 @@
       function loadSettings() {
         const saved = loadFromStorage(STORAGE_KEYS.settings, {});
         state.settings = { ...state.settings, ...saved };
+        if (!saved.azureRegionMigrated && (!saved.azureRegion || saved.azureRegion === "westeurope" || saved.azureRegion === "westeuropa")) {
+          state.settings.azureRegion = "germanywestcentral";
+          state.settings.azureRegionMigrated = true;
+          saveToStorage(STORAGE_KEYS.settings, state.settings);
+        }
         $("geminiKeyInput").value = state.settings.geminiKey || "";
         $("gcTtsKeyInput").value = state.settings.gcTtsKey || "";
         $("azureTtsKeyInput").value = state.settings.azureTtsKey || "";
-        $("azureRegionInput").value = state.settings.azureRegion || "westeurope";
+        $("azureRegionInput").value = state.settings.azureRegion || "germanywestcentral";
         $("geminiModelSelect").value = state.settings.model || "auto";
         $("audioProviderSelect").value = state.settings.audioProvider || "browser";
         $("rateRange").value = String(state.settings.rate ?? 1.0);
@@ -1839,7 +1853,9 @@
         state.settings.geminiKey = $("geminiKeyInput").value.trim();
         state.settings.gcTtsKey = $("gcTtsKeyInput").value.trim();
         state.settings.azureTtsKey = $("azureTtsKeyInput").value.trim();
-        state.settings.azureRegion = $("azureRegionInput").value.trim() || "westeurope";
+        state.settings.azureRegion = ($("azureRegionInput").value.trim() || "germanywestcentral").toLowerCase().replace(/\s+/g, "");
+        state.settings.azureRegionMigrated = true;
+        $("azureRegionInput").value = state.settings.azureRegion;
         state.settings.model = $("geminiModelSelect").value;
         state.settings.audioProvider = $("audioProviderSelect").value;
         state.settings.voiceURI = $("browserVoiceSelect").value;
@@ -2029,7 +2045,7 @@
           await playAudioBlobUrl(state.audioCache.get(cacheKey));
           return;
         }
-        const region = state.settings.azureRegion || "westeurope";
+        const region = state.settings.azureRegion || "germanywestcentral";
         const voiceName = AZURE_VOICE_MAP[langCode] || "en-GB-SoniaNeural";
         const ssml = `<speak version="1.0" xml:lang="${langCode}"><voice name="${voiceName}">${escapeHtml(text)}</voice></speak>`;
         const url = `https://${encodeURIComponent(region)}.tts.speech.microsoft.com/cognitiveservices/v1`;
@@ -2150,7 +2166,7 @@
         const gKey = state.settings.geminiKey;
         const gcKey = state.settings.gcTtsKey;
         const azKey = state.settings.azureTtsKey;
-        const azReg = state.settings.azureRegion || "westeurope";
+        const azReg = state.settings.azureRegion || "germanywestcentral";
 
         if (!gKey) {
           setAmpel("ampelGemini", "warn", "Gemini API · Offline / Kein Key", "Kein API-Key eingetragen");
